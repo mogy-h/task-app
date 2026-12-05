@@ -4,9 +4,16 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
+ 
   try {
     const tasks = await prisma.task.findMany({
       orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        createdAt: true,
+      },
     });
 
     return NextResponse.json(tasks);
@@ -54,7 +61,6 @@ export async function POST(request: Request) {
     revalidatePath("/tasks");
 
     return NextResponse.json(task, { status: 201 });
-
   } catch (error) {
     console.error("failed to create task:", error);
     return NextResponse.json(
@@ -62,5 +68,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-
 }
