@@ -1,70 +1,48 @@
 // app/api/tasks/route.ts
-import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getTasks } from "@/lib/tasks";
 
 export async function GET() {
- 
-  try {
-    const tasks = await prisma.task.findMany({
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        title: true,
-        status: true,
-        createdAt: true,
-      },
-    });
-
-    return NextResponse.json(tasks);
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json(
-      { error: "タスクの取得に失敗しました" },
-      { status: 500 },
-    );
-  }
+  const tasks = await getTasks();
+  return NextResponse.json(tasks);
 }
 
 type CreateTaskBody = {
   title: string;
 };
 
-export async function POST(request: Request) {
-  const body = (await request.json()) as CreateTaskBody;
+export async function POST(request: NextRequest) {
+  // throw new Error("動作確認用のエラー");
+  const body = (await request
+    .json()
+    .catch(() => null)) as CreateTaskBody | null;
 
-  if (typeof body.title !== "string" || body.title.trim() === "") {
-    return NextResponse.json({ error: "タイトルは必須です" }, { status: 400 });
-  }
-  if (typeof body.title !== "string") {
+  if (!body) {
     return NextResponse.json(
-      { error: "titleは文字列で指定してください" },
+      { error: "JSON の形式が正しくありません" },
       { status: 400 },
     );
   }
-  if (body.title.length > 200) {
+
+  if (typeof body.title !== "string" || body.title.trim() === "") {
     return NextResponse.json(
-      { error: "titleは200文字以内で入力してください" },
+      { error: "タイトルを入力してください" },
       { status: 400 },
     );
   }
 
   try {
     const task = await prisma.task.create({
-      data: {
-        title: body.title,
-      },
+      data: { title: body.title },
     });
-
-    // タスク作成後に /tasks ページを再検証して最新のタスク一覧を取得する
-    // ここで一覧ページのキャッシュを無効化
-    revalidatePath("/tasks");
-
     return NextResponse.json(task, { status: 201 });
   } catch (error) {
-    console.error("failed to create task:", error);
+    console.error("タスクの作成に失敗しました:", error);
     return NextResponse.json(
-      { error: "保存に失敗しました。しばらくしてから再度お試しください。" },
+      {
+        error: "タスクを保存できませんでした。時間をおいて試してください",
+      },
       { status: 500 },
     );
   }

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 type Props = {
   taskId: string;
@@ -25,10 +26,13 @@ export function DeleteTaskButton({ taskId, taskTitle }: Props) {
       });
 
       if (!res.ok) {
-        throw new Error("削除に失敗しました");
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error ?? "削除に失敗しました");
+        return;
       }
 
       router.refresh();
+      toast.success("タスクを削除しました");
     } catch (err) {
       alert(err instanceof Error ? err.message : "エラーが発生しました");
     } finally {

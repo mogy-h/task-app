@@ -1,23 +1,25 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
+// prisma/schema.prisma（ファイルを丸ごと置き換え）
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
 }
 
 datasource db {
-  provider  = "postgresql"
-}
-model Task {
-  id          String   @id @default(uuid())
-  title       String
-  description String?
-  status      String   @default("TODO")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  provider = "postgresql"
 }
 
+// タスクの状態は3つだけ
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}

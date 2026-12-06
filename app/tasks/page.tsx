@@ -1,43 +1,38 @@
-// app/tasks/page.tsx
+// app/tasks/page.tsx（ファイル全体を置き換える）
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
-import { TaskTable } from "./task-table";
+import { TaskTable } from "@/components/tasks/task-table";
+import { TaskTableSkeleton } from "@/components/tasks/task-table-skeleton";
+import { getTasks } from "@/lib/tasks";
 
-type Task = {
-  id: string;
-  title: string;
-  status: string;
-};
+// タスクを取得して表を表示する部分
+async function TaskListSection() {
+  const tasks = await getTasks();
 
-type TasksResponse = {
-  tasks: Task[];
-  pagination: {
-    page: number;
-    perPage: number;
-    total: number;
-    totalPages: number;
-  };
-};
-
-async function getTasks(): Promise<TasksResponse> {
-  const res = await fetch("http://localhost:3000/api/tasks", {
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error("タスクの取得に失敗しました");
+  if (tasks.length === 0) {
+    return <p className="text-muted-foreground">タスクはまだありません</p>;
   }
 
-  return res.json();
+  return <TaskTable tasks={tasks} />;
 }
 
 export default async function TasksPage() {
-  const { tasks } = await getTasks();
+  // throw new Error()
+  // await new Promise((resolve) => setTimeout(resolve, 3000));
+  // 作り置きせず、リクエストのたびにデータベースを読む
+  await connection();
 
   return (
-    <main className="p-8 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">タスク一覧</h1>
-      <CreateTaskDialog />
-      <TaskTable tasks={tasks} />
-    </main>
+    <div className="mx-auto max-w-3xl space-y-6 p-8">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">タスク一覧</h1>
+        <CreateTaskDialog />
+      </div>
+
+      <Suspense fallback={<TaskTableSkeleton />}>
+        <TaskListSection />
+      </Suspense>
+    </div>
   );
 }

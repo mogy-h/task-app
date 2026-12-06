@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 
 type Task = {
   id: string;
@@ -29,6 +30,7 @@ export function EditTaskDialog({ task }: Props) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSave() {
     setIsSubmitting(true);
@@ -40,11 +42,16 @@ export function EditTaskDialog({ task }: Props) {
       });
 
       if (!res.ok) {
-        throw new Error("更新に失敗しました");
+        const data = await res.json().catch(() => ({}));
+        setError(
+          data.error ?? "更新に失敗しました。時間をおいてお試しください。",
+        );
+        return;
       }
 
       setOpen(false);
       router.refresh(); // サーバー側データを再取得して反映
+      toast.success("タスクを更新しました");
     } catch (err) {
       alert(err instanceof Error ? err.message : "エラーが発生しました");
     } finally {
@@ -68,6 +75,7 @@ export function EditTaskDialog({ task }: Props) {
           onChange={(e) => setTitle(e.target.value)}
           placeholder="タイトル"
         />
+        {error && <p className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <Button variant="ghost" onClick={() => setOpen(false)}>
             キャンセル
